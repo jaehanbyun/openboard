@@ -1,7 +1,7 @@
 import OpenBoardCore
 import SwiftUI
 
-/// Every project in one list, from the list button in the bottom bar or View › All Projects (⌘P), so
+/// Every project in one list, from the tabs, sidebar, or View › All Projects (⌘P), so
 /// dozens of projects don't mean swiping through each one. Type to filter, Up and Down to move,
 /// Return or a click to slide to the project, Escape to close.
 struct ProjectList: View {
@@ -132,14 +132,26 @@ struct ProjectList: View {
     }
 
     private func close() {
-        model.isShowingProjectList = false
+        model.projectListAnchor = nil
     }
 }
 
 extension AppModel {
-    /// Opens the list of all projects beside the bottom bar, showing the sidebar first if it is hidden.
+    var showsProjectTabs: Bool { projects.count > 1 }
+
     func showProjectList() {
-        isSidebarVisible = true
-        isShowingProjectList = true
+        if !showsProjectTabs { isSidebarVisible = true }
+        projectListAnchor = showsProjectTabs ? .tabs : .sidebar
+    }
+
+    func projectListPresented(at anchor: ProjectListAnchor) -> Binding<Bool> {
+        Binding(
+            get: { self.projectListAnchor == anchor },
+            set: { shown in
+                // A closing popover can report dismissal after the other anchor has opened.
+                if shown { self.projectListAnchor = anchor }
+                else if self.projectListAnchor == anchor { self.projectListAnchor = nil }
+            }
+        )
     }
 }

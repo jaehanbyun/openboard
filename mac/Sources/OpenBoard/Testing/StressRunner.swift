@@ -69,7 +69,7 @@ enum StressRunner {
             await openAndClose { context.model.changeIcon(of: context.project) } close: { context.model.iconEditorProjectID = nil }
         },
         Action(name: "plist", isEveryday: false) { context in
-            await openAndClose { context.model.isShowingProjectList = true } close: { context.model.isShowingProjectList = false }
+            await openAndClose { context.model.showProjectList() } close: { context.model.projectListAnchor = nil }
         },
         Action(name: "sheets", isEveryday: false) { context in
             let model = context.model

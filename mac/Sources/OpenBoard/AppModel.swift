@@ -184,9 +184,9 @@ final class AppModel {
     var isManagingProjects = false {
         didSet { if isManagingProjects { opened(.manageProjects) } }
     }
-    /// The list of all projects, a popover over the sidebar's bottom bar.
-    var isShowingProjectList = false {
-        didSet { if isShowingProjectList { opened(.projectList) } }
+    enum ProjectListAnchor { case tabs, sidebar }
+    var projectListAnchor: ProjectListAnchor? {
+        didSet { if projectListAnchor != nil { opened(.projectList) } }
     }
     /// The project whose archived work items are listed in a sheet.
     var archiveProjectID: String? {
@@ -607,7 +607,7 @@ final class AppModel {
         if kept != .taskDeletion { taskPendingDeletion = nil }
         if kept != .moduleEditor { moduleBeingEdited = nil }
         if kept != .newModule { isCreatingModule = false }
-        if kept != .projectList { isShowingProjectList = false }
+        if kept != .projectList { projectListAnchor = nil }
         if kept != .connectorQuestion { connectorAsking = nil }
     }
 
@@ -617,7 +617,7 @@ final class AppModel {
         commitBeingViewed != nil || isSearching || taskDraft != nil || themeEditorProjectID != nil
             || iconEditorProjectID != nil || isManagingProjects || archiveProjectID != nil || projectBeingEdited != nil
             || projectPendingDeletion != nil || laneBeingRenamed != nil || lanePendingDeletion != nil
-            || taskPendingDeletion != nil || moduleBeingEdited != nil || isCreatingModule || isShowingProjectList
+            || taskPendingDeletion != nil || moduleBeingEdited != nil || isCreatingModule || projectListAnchor != nil
             || connectorAsking != nil || errorMessage != nil
     }
 

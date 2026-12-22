@@ -178,22 +178,27 @@ private struct PageCard: View {
 
     var body: some View {
         let card = RoundedRectangle(cornerRadius: inset > 0 ? cornerRadius.clamped(to: PageFrame.cornerRadii) : 0, style: .continuous)
-        page
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background { cardFill }
-            .clipShape(card)
-            .overlay {
-                if inset > 0 {
-                    card.strokeBorder(.separator.opacity(0.7), lineWidth: 0.5)
-                } else if model.isSidebarVisible {
-                    HStack {
-                        Rectangle().fill(.separator).frame(width: 1)
-                        Spacer()
-                    }
+        VStack(spacing: 0) {
+            if model.showsProjectTabs {
+                ProjectTabs(model: model)
+                Divider()
+            }
+            page.frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .background { cardFill }
+        .clipShape(card)
+        .overlay {
+            if inset > 0 {
+                card.strokeBorder(.separator.opacity(0.7), lineWidth: 0.5)
+            } else if model.isSidebarVisible {
+                HStack {
+                    Rectangle().fill(.separator).frame(width: 1)
+                    Spacer()
                 }
             }
-            .shadow(color: .black.opacity(inset > 0 ? 0.12 : 0), radius: 2, y: 1)
-            .padding(inset)
+        }
+        .shadow(color: .black.opacity(inset > 0 ? 0.12 : 0), radius: 2, y: 1)
+        .padding(inset)
     }
 
     @ViewBuilder

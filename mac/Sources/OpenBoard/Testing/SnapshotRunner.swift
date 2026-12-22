@@ -236,7 +236,7 @@ enum SnapshotRunner {
         press("p", [.command])
         try? await Task.sleep(for: .milliseconds(900))
         let popover = NSApp.windows.first { "\(type(of: $0))".contains("Popover") && $0.isVisible }
-        log("PROJECTLIST ⌘P -> open \(model.isShowingProjectList), popover on screen \(popover != nil)")
+        log("PROJECTLIST ⌘P -> open \(model.projectListAnchor != nil), popover on screen \(popover != nil)")
         if let popover {
             for (mode, appearance) in modes {
                 NSApp.appearance = NSAppearance(named: appearance)
@@ -251,8 +251,8 @@ enum SnapshotRunner {
             }
         }
         try? await Task.sleep(for: .milliseconds(1000))
-        log("PROJECTLIST typed '\(last.name)', Return -> list open \(model.isShowingProjectList), sidebar on \(model.spaceProject?.name ?? "-")")
-        model.isShowingProjectList = false
+        log("PROJECTLIST typed '\(last.name)', Return -> list open \(model.projectListAnchor != nil), sidebar on \(model.spaceProject?.name ?? "-")")
+        model.projectListAnchor = nil
         if let first = model.projects.first { model.pager.show(first.id, model: model) }
         try? await Task.sleep(for: .milliseconds(800))
     }

@@ -9,9 +9,9 @@ struct SpaceBar: View {
     var body: some View {
         HStack(spacing: 6) {
             BarButton(symbol: "list.bullet", help: "All Projects (⌘P)") {
-                model.isShowingProjectList.toggle()
+                model.projectListAnchor = model.projectListAnchor == .sidebar ? nil : .sidebar
             }
-            .appKitPopover(isPresented: projectListShown, arrowEdge: .top) {
+            .appKitPopover(isPresented: model.projectListPresented(at: .sidebar), arrowEdge: .top) {
                 ProjectList(model: model)
             }
             SpaceIcons(model: model)
@@ -34,10 +34,6 @@ struct SpaceBar: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
-    }
-
-    private var projectListShown: Binding<Bool> {
-        Binding(get: { model.isShowingProjectList }, set: { model.isShowingProjectList = $0 })
     }
 }
 
