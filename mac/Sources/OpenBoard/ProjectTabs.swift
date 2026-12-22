@@ -4,23 +4,35 @@ import SwiftUI
 /// Keep the list button reachable even when the project names overflow the window.
 struct ProjectTabs: View {
     let model: AppModel
+    @GestureState private var drag: ProjectTabDrag?
+    @ViewState private var frames: [String: CGRect] = [:]
+    @ViewState private var width: CGFloat = 0
+
+    nonisolated private static let space = "ProjectTabs"
 
     var body: some View {
         HStack(spacing: 10) {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal) {
-                    LazyHStack(spacing: 4) {
+                    HStack(spacing: 0) {
+                        let target = drag?.target(in: frames, width: width)
                         ForEach(Array(model.projects.enumerated()), id: \.element.id) { index, project in
-                            ProjectTabButton(model: model, project: project, index: index)
-                                .id(project.id)
+                            tab(project, index: index, target: target)
                         }
                     }
                 }
+                .coordinateSpace(name: Self.space)
                 .scrollIndicators(.never)
+                .task(id: scrollTarget) {
+                    guard let id = scrollTarget else { return }
+                    do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+                    withAnimation(.snappy(duration: 0.18)) { proxy.scrollTo(id) }
+                }
                 .onChange(of: model.selectedProject?.id, initial: true) {
                     if let id = model.selectedProject?.id { proxy.scrollTo(id) }
                 }
-                .onScrollGeometryChange(for: CGFloat.self, of: { $0.containerSize.width }) { _, _ in
+                .onScrollGeometryChange(for: CGFloat.self, of: { $0.containerSize.width }) { _, newWidth in
+                    width = newWidth
                     if let id = model.selectedProject?.id { proxy.scrollTo(id, anchor: .center) }
                 }
             }
@@ -44,6 +56,86 @@ struct ProjectTabs: View {
         }
         .frame(height: 40)
         .padding(.horizontal, 12)
+    }
+
+    /// Pausing at an edge reveals one more tab at a time.
+    private var scrollTarget: String? {
+        guard let drag, drag.target(in: frames, width: width) != nil else { return nil }
+        if drag.location.x < 24 {
+            return model.projects.last { (frames[$0.id]?.minX ?? 0) < -0.5 }?.id
+        }
+        if drag.location.x > width - 24 {
+            return model.projects.first { (frames[$0.id]?.maxX ?? 0) > width + 0.5 }?.id
+        }
+        return nil
+    }
+
+    private func tab(_ project: Project, index: Int, target: String?) -> some View {
+        let id = project.id
+        let lifted = drag?.id == id
+        return ProjectTabButton(model: model, project: project, index: index)
+            .background {
+                if lifted {
+                    RoundedRectangle(cornerRadius: 8).fill(.background)
+                        .shadow(color: .black.opacity(0.18), radius: 3, y: 1)
+                }
+            }
+            .padding(.horizontal, 2)
+            .offset(x: drag?.offset(for: id, target: target, frames: frames) ?? 0)
+            .animation(lifted || target == nil ? nil : .snappy(duration: 0.15), value: target)
+            .zIndex(lifted ? 1 : 0)
+            .highPriorityGesture(reorder(id))
+            // Measure the original slots, not the moving labels.
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.space)) }) { frame in
+                frames[id] = frame
+            }
+            .onDisappear { frames[id] = nil }
+            .id(id)
+    }
+
+    private func reorder(_ id: String) -> some Gesture {
+        DragGesture(minimumDistance: 5, coordinateSpace: .named(Self.space))
+            .updating($drag) { value, state, _ in
+                guard let frame = frames[id] else { return }
+                state = ProjectTabDrag(id: id, location: value.location,
+                                       grab: state?.grab ?? value.startLocation.x - frame.minX)
+            }
+            .onEnded { value in
+                guard let target = ProjectTabDrag.target(at: value.location, in: frames, width: width), target != id,
+                      model.projects.contains(where: { $0.id == id }),
+                      let index = model.projects.firstIndex(where: { $0.id == target }) else { return }
+                model.moveProject(id, to: index)
+            }
+    }
+}
+
+struct ProjectTabDrag {
+    let id: String
+    let location: CGPoint
+    let grab: CGFloat
+
+    func target(in frames: [String: CGRect], width: CGFloat) -> String? {
+        guard frames[id] != nil else { return nil }
+        return Self.target(at: location, in: frames, width: width)
+    }
+
+    static func target(at location: CGPoint, in frames: [String: CGRect], width: CGFloat) -> String? {
+        guard (0...width).contains(location.x), (0...40).contains(location.y) else { return nil }
+        if let hit = frames.first(where: { $0.value.minX <= location.x && location.x < $0.value.maxX }) {
+            return hit.key
+        }
+        guard let last = frames.max(by: { $0.value.maxX < $1.value.maxX }),
+              location.x >= last.value.maxX else { return nil }
+        return last.key
+    }
+
+    func offset(for other: String, target: String?, frames: [String: CGRect]) -> CGFloat {
+        guard let source = frames[id], let tab = frames[other] else { return 0 }
+        if other == id { return location.x - grab - source.minX }
+        guard let target, let end = frames[target] else { return 0 }
+        if source.minX < tab.minX && tab.minX <= end.minX { return -source.width }
+        if source.minX > tab.minX && tab.minX >= end.minX { return source.width }
+        return 0
     }
 }
 
