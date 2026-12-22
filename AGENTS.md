@@ -170,6 +170,15 @@ on Linux, and `%APPDATA%\OpenBoard\OpenBoard.sqlite` on Windows. Pass `--store <
 
 # Working on OpenBoard's code
 
+## Personal fork workflow
+
+- Use `jaehanbyun/openboard` as the GitHub target. Check the active account with `gh auth status` before writes, switch to `jaehanbyun` if necessary and verify again. Never push to `upstream`.
+- Keep `main` identical to `igorsyrbu/openboard:main`. Start `feat/*` and `fix/*` from updated `origin/personal`. Target `personal` and squash personal changes.
+- The daily sync opens or updates `sync/upstream` → `personal`. Inspect the sync run's Core and Mac jobs. Use **Create a merge commit** to preserve ancestry, then delete the sync branch. Resolve conflicts on the sync branch only.
+- For upstream contributions, follow CONTRIBUTING.md first, create `contrib/*` from fresh `upstream/main`, and bring over only the intended commits. Check the PR template and confirm the target and body before posting.
+- On macOS use `.codex/dev.sh run` for a fresh sample board, `.codex/dev.sh snap` for light/dark snapshots, or `.codex/dev.sh build` to generate Swift bindings before `(cd mac && swift test)`. These builds stay under `dist/dev/`. Plain `mac/build.sh --open` installs the app and uses the real board.
+- A `personal-vX.Y.Z` tag on a tested personal commit builds an ad hoc signed DMG in Actions. Keep external connectors in the separate `openboard-connectors` repository. Never commit credentials or local board data.
+
 For agents and people changing OpenBoard itself. A native macOS project manager for one person:
 Rust core plus a SwiftUI app, local SQLite data, no server, no Xcode project.
 

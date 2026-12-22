@@ -5,25 +5,31 @@ name: Core
 
 on:
   push:
-    branches: [main]
+    branches: [main, personal]
     paths:
       - "core/**"
       - "samples/**"
       - "AGENTS.md"
       - ".github/workflows/core.yml"
   pull_request:
+    branches: [personal]
     paths:
       - "core/**"
       - "samples/**"
       - "AGENTS.md"
       - ".github/workflows/core.yml"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      sync_ref:
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: core-${{ github.ref }}
+  group: core-${{ inputs.sync_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,6 +37,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sync_ref || github.sha }}
+          persist-credentials: false
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: core

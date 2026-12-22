@@ -1,0 +1,25 @@
+version = 1
+name = "OpenBoard"
+
+[setup]
+script = "cd core && cargo fetch --locked"
+
+[[actions]]
+name = "Run with sample data"
+icon = "run"
+command = ".codex/dev.sh run"
+
+[[actions]]
+name = "Test core"
+icon = "test"
+command = "cd core && cargo test --locked"
+
+[[actions]]
+name = "Build Mac and test Swift"
+icon = "build"
+command = ".codex/dev.sh build && cd mac && swift test"
+
+[[actions]]
+name = "Compare upstream"
+icon = "tool"
+command = "git fetch upstream main && git log --oneline HEAD..upstream/main"

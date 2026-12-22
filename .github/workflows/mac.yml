@@ -4,7 +4,7 @@ name: Mac
 
 on:
   push:
-    branches: [main]
+    branches: [main, personal]
     paths:
       - "mac/**"
       - "core/**"
@@ -12,6 +12,7 @@ on:
       - "AGENTS.md"
       - ".github/workflows/mac.yml"
   pull_request:
+    branches: [personal]
     paths:
       - "mac/**"
       - "core/**"
@@ -19,13 +20,18 @@ on:
       - "AGENTS.md"
       - ".github/workflows/mac.yml"
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      sync_ref:
+        type: string
+        required: true
 
 permissions:
   contents: read
 
 # Mac runners are scarce: a newer push to the same branch or pull request cancels the older run.
 concurrency:
-  group: mac-${{ github.ref }}
+  group: mac-${{ inputs.sync_ref || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -33,10 +39,13 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sync_ref || github.sha }}
+          persist-credentials: false
       # The runner's default Xcode can be older than the one the app is written against.
       - name: Use the newest Xcode
         run: |
-          xcode=$(ls -d /Applications/Xcode*.app | sort -V | tail -1)
+          xcode=$(printf '%s\n' /Applications/Xcode*.app | sort -V | tail -1)
           sudo xcode-select -s "$xcode"
           echo "::notice title=Toolchain::$(basename "$xcode"), $(swift --version 2>&1 | head -1)"
       - uses: Swatinem/rust-cache@v2

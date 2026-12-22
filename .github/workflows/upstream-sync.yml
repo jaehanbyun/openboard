@@ -1,0 +1,46 @@
+name: Sync upstream
+
+on:
+  schedule:
+    - cron: "0 0 * * *" # 09:00 Asia/Seoul
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'jaehanbyun/openboard' && github.ref == 'refs/heads/personal'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    outputs:
+      merge_sha: ${{ steps.update.outputs.merge_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash .github/scripts/sync-upstream.sh
+
+  # Check GitHub's merge commit even when the bot's PR doesn't trigger separate CI.
+  core:
+    needs: sync
+    if: needs.sync.outputs.merge_sha != ''
+    uses: ./.github/workflows/core.yml
+    with:
+      sync_ref: ${{ needs.sync.outputs.merge_sha }}
+  mac:
+    needs: sync
+    if: needs.sync.outputs.merge_sha != ''
+    uses: ./.github/workflows/mac.yml
+    with:
+      sync_ref: ${{ needs.sync.outputs.merge_sha }}
